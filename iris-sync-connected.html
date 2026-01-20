@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris-Sync - Biometric Life Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1438 50%, #2d1b4e 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Estrellas de fondo animadas */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Contenedor principal */
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            position: relative;
+        }
+
+        .logo {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .tagline {
+            color: #a0aec0;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+
+        .user-email {
+            color: #667eea;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* Pantallas */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card genérico */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Créditos display */
+        .credits-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.2) 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .credits-amount {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .credit-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .credits-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .buy-credits-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .buy-credits-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.6);
+        }
+
+        /* Cámara Scanner */
+        .camera-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 20px 0;
+            border: 3px solid #667eea;
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .iris-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 3px solid #667eea;
+            border-radius: 50%;
+            box-shadow: 0 0 40px rgba(102, 126, 234, 0.8), inset 0 0 40px rgba(102, 126, 234, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.7; }
+        }
+
+        .scan-instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        /* Formularios */
+        .form-group {
+            margin: 20px 0;
+        }
+
+        .form-label {
+            display: block;
+            color: #a0aec0;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Botones */
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px 0;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Selector de género */
+        .gender-selector {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .gender-option {
+            flex: 1;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            color: white;
+        }
+
+        .gender-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .gender-option.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.2);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .gender-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        /* Barra de progreso */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.8);
+        }
+
+        /* Resultados */
+        .result-card {
+            text-align: center;
+            color: white;
+        }
+
+        .result-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            color: #667eea;
+        }
+
+        .metric {
+            margin: 30px 0;
+        }
+
+        .metric-label {
+            font-size: 16px;
+            color: #a0aec0;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-bar-container {
+            width: 100%;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            margin: 15px 0;
+        }
+
+        .metric-bar {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-bar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .energy-bar {
+            background: linear-gradient(90deg, #f093fb, #f5576c);
+            box-shadow: 0 0 20px rgba(240, 147, 251, 0.6);
+        }
+
+        .power-bar-male {
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            box-shadow: 0 0 20px rgba(79, 172, 254, 0.6);
+        }
+
+        .power-bar-female {
+            background: linear-gradient(90deg, #fa709a, #fee140);
+            box-shadow: 0 0 20px rgba(250, 112, 154, 0.6);
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .metric-description {
+            font-size: 14px;
+            color: #a0aec0;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        /* Paquetes de créditos */
+        .credit-package {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 15px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .credit-package:hover {
+            transform: translateY(-5px);
+            border-color: #667eea;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .package-badge {
+            position: absolute;
+            top: -10px;
+            right: 20px;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .package-credits {
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .package-price {
+            font-size: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* Historial */
+        .history-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .history-date {
+            color: #a0aec0;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .history-values {
+            display: flex;
+            gap: 20px;
+            color: white;
+        }
+
+        /* Loading spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Mensajes */
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+
+        .message-error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+        }
+
+        .message-success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.5);
+            color: #86efac;
+        }
+
+        .message-info {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            color: #93c5fd;
+        }
+
+        /* Scanning line */
+        .scanning-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #667eea, transparent);
+            box-shadow: 0 0 10px #667eea;
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        /* Logout button */
+        .logout-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .logo {
+                font-size: 28px;
+            }
+            
+            .credits-number {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fondo de estrellas -->
+    <div class="stars" id="starsContainer"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">✧ IRIS-SYNC ✧</div>
+            <div class="tagline">DECODE YOUR INNER COSMOS</div>
+            <div class="user-email" id="userEmail" style="display: none;"></div>
+            <button class="logout-btn" id="logoutBtn" style="display: none;" onclick="logout()">Logout</button>
+        </div>
+
+        <!-- PANTALLA: Login/Register -->
+        <div id="authScreen" class="screen active">
+            <div class="card">
+                <h2 style="color: white; text-align: center; margin-bottom: 20px;" id="authTitle">Welcome to Iris-Sync</h2>
+                
+                <div id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" id="loginEmail" placeholder="your@email.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" id="loginPassword" placeholder="••••••••">
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="login()" id="loginBtn">
+                        Sign In
+                    </button>
+                    
+                    <button class="btn btn-secondary" onclick="showRegisterForm()">
+                        Create Account
+                    </button>
+                </div>
+
+                <div id="registerForm" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-input" id="registerEmail" placeholder="your@email.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-input" id="registerPassword" placeholder="••••••••">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Gender</label>
+                        <div class="gender-selector">
+                            <div class="gender-option selected" onclick="selectRegisterGender('male')" id="regMaleOption">
+                                <div class="gender-icon">👨</div>
+                                <div>Male</div>
+                            </div>
+                            <div class="gender-option" onclick="selectRegisterGender('female')" id="regFemaleOption">
+                                <div class="gender-icon">👩</div>
+                                <div>Female</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="register()" id="registerBtn">
+                        Create Account
+                    </button>
+                    
+                    <button class="btn btn-secondary" onclick="showLoginForm()">
+                        Back to Sign In
+                    </button>
+                </div>
+
+                <div id="authMessage"></div>
+            </div>
+        </div>
+
+        <!-- PANTALLA: Home -->
+        <div id="homeScreen" class="screen">
+            <div class="credits-display">
+                <div class="credits-amount">
+                    <div class="credit-icon">⚡</div>
+                    <div>
+                        <div style="font-size: 12px; color: #a0aec0;">Bio-Photonic Credits</div>
+                        <div class="credits-number" id="creditsDisplay">--</div>
+                    </div>
+                </div>
+                <button class="buy-credits-btn" onclick="showScreen('storeScreen')">
+                    + Buy Credits
+                </button>
+            </div>
+
+            <div class="card">
+                <div style="margin-top: 20px; text-align: center; color: #a0aec0; font-size: 14px; line-height: 1.6;">
+                    <p>🔬 <strong>Science-Backed Pupilometry</strong></p>
+                    <p style="margin-top: 10px;">Your pupils reveal your autonomic nervous system state. Iris-Sync analyzes micro-fluctuations to decode your biological rhythm.</p>
+                </div>
+
+                <button class="btn btn-primary" onclick="startScanProcess()" id="startScanBtn" style="margin-top: 30px;">
+                    🌌 START DEEP SCAN 🌌
+                </button>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="showScreen('historyScreen'); loadHistory();" style="flex: 1;">
+                        📊 History
+                    </button>
+                    <button class="btn btn-secondary" onclick="showScreen('profileScreen'); loadProfile();" style="flex: 1;">
+                        👤 Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA: Scanning -->
+        <div id="scanScreen" class="screen">
+            <div class="card">
+                <h2 style="color: white; text-align: center; margin-bottom: 20px;">
+                    Deep Scan in Progress
+                </h2>
+
+                <div class="camera-container">
+                    <video id="cameraFeed" class="camera-feed" autoplay playsinline></video>
+                    <canvas id="captureCanvas" style="display: none;"></canvas>
+                    <div class="iris-overlay"></div>
+                    <div class="scanning-line" id="scanLine" style="display: none;"></div>
+                    <div class="scan-instructions" id="scanInstructions">
+                        Position your eye in the center circle
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-bar" id="scanProgress"></div>
+                </div>
+
+                <div style="text-align: center; color: white; margin: 20px 0;">
+                    <div id="scanStatus" style="font-size: 18px; font-weight: 600;">
+                        Initializing bio-photonic sensors...
+                    </div>
+                    <div style="font-size: 14px; color: #a0aec0; margin-top: 10px;" id="scanSubstatus">
+                        Keep your eye steady
+                    </div>
+                </div>
+
+                <div id="scanMessage"></div>
+
+                <button class="btn btn-secondary" onclick="cancelScan()">
+                    Cancel Scan
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA: Results -->
+        <div id="resultsScreen" class="screen">
+            <div class="card result-card">
+                <div class="result-title">✨ Your Biometric Profile ✨</div>
+                
+                <div class="metric">
+                    <div class="metric-label">⚡ Energy Level</div>
+                    <div class="metric-bar-container">
+                        <div class="metric-bar energy-bar" id="energyBar" style="width: 0%"></div>
+                    </div>
+                    <div class="metric-value" id="energyValue">0%</div>
+                    <div class="metric-description" id="energyDescription"></div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label" id="powerLabel">💙 Sexual Power</div>
+                    <div class="metric-bar-container">
+                        <div class="metric-bar power-bar-male" id="powerBar" style="width: 0%"></div>
+                    </div>
+                    <div class="metric-value" id="powerValue">0%</div>
+                    <div class="metric-description" id="powerDescription"></div>
+                </div>
+
+                <div style="margin-top: 30px; padding: 20px; background: rgba(102, 126, 234, 0.1); border-radius: 15px; border-left: 4px solid #667eea;">
+                    <div style="font-size: 14px; color: #a0aec0; margin-bottom: 10px;">
+                        🧬 Biological Insight
+                    </div>
+                    <div style="color: white; line-height: 1.6;" id="insightText"></div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 30px;">
+                    <button class="btn btn-secondary" onclick="showScreen('homeScreen')">
+                        Home
+                    </button>
+                    <button class="btn btn-primary" onclick="startScanProcess()">
+                        Scan Again
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA: Store -->
+        <div id="storeScreen" class="screen">
+            <div class="card">
+                <h2 style="color: white; text-align: center; margin-bottom: 10px;">
+                    Bio-Photonic Credits
+                </h2>
+                <p style="text-align: center; color: #a0aec0; margin-bottom: 30px;">
+                    Each deep scan costs 1 credit. Choose your package:
+                </p>
+
+                <div class="credit-package" onclick="purchaseCredits('basic')">
+                    <div class="package-credits">⚡ 10 Credits</div>
+                    <div class="package-price">$4.99</div>
+                    <div style="color: #a0aec0; font-size: 14px; margin-top: 10px;">Perfect for weekly tracking</div>
+                </div>
+
+                <div class="credit-package" onclick="purchaseCredits('popular')">
+                    <div class="package-badge">POPULAR</div>
+                    <div class="package-credits">⚡ 25 Credits</div>
+                    <div class="package-price">$9.99</div>
+                    <div style="color: #a0aec0; font-size: 14px; margin-top: 10px;">Best value for daily users</div>
+                </div>
+
+                <div class="credit-package" onclick="purchaseCredits('best')">
+                    <div class="package-badge">BEST DEAL</div>
+                    <div class="package-credits">⚡ 50 Credits</div>
+                    <div class="package-price">$16.99</div>
+                    <div style="color: #a0aec0; font-size: 14px; margin-top: 10px;">Save 30% - Maximum value</div>
+                </div>
+
+                <div class="credit-package" onclick="purchaseCredits('ultimate')">
+                    <div class="package-badge">ULTIMATE</div>
+                    <div class="package-credits">⚡ 100 Credits</div>
+                    <div class="package-price">$29.99</div>
+                    <div style="color: #a0aec0; font-size: 14px; margin-top: 10px;">For serious bio-hackers</div>
+                </div>
+
+                <div id="storeMessage"></div>
+
+                <button class="btn btn-secondary" onclick="showScreen('homeScreen')" style="margin-top: 20px;">
+                    Back to Home
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA: History -->
+        <div id="historyScreen" class="screen">
+            <div class="card">
+                <h2 style="color: white; text-align: center; margin-bottom: 20px;">
+                    📊 Scan History
+                </h2>
+
+                <div id="historyContainer">
+                    <div style="text-align: center; padding: 40px;">
+                        <div class="loading"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary" onclick="showScreen('homeScreen')" style="margin-top: 20px;">
+                    Back to Home
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA: Profile -->
+        <div id="profileScreen" class="screen">
+            <div class="card">
+                <h2 style="color: white; text-align: center; margin-bottom: 20px;">
+                    👤 Your Profile
+                </h2>
+
+                <div id="profileContainer">
+                    <div style="text-align: center; padding: 40px;">
+                        <div class="loading"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary" onclick="showScreen('homeScreen')" style="margin-top: 20px;">
+                    Back to Home
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // CONFIGURACIÓN
+        // ============================================================================
+        
+        const API_BASE_URL = 'http://localhost:5000/api';
+        
+        // Estado de la aplicación
+        let appState = {
+            token: null,
+            user: null,
+            cameraStream: null,
+            isScanning: false
+        };
+
+        // ============================================================================
+        // INICIALIZACIÓN
+        // ============================================================================
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            createStars();
+            loadAuthToken();
+        });
+
+        function createStars() {
+            const starsContainer = document.getElementById('starsContainer');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        function loadAuthToken() {
+            const token = localStorage.getItem('iris_sync_token');
+            if (token) {
+                appState.token = token;
+                verifyToken();
+            }
+        }
+
+        function saveAuthToken(token) {
+            localStorage.setItem('iris_sync_token', token);
+            appState.token = token;
+        }
+
+        function clearAuthToken() {
+            localStorage.removeItem('iris_sync_token');
+            appState.token = null;
+            appState.user = null;
+        }
+
+        // ============================================================================
+        // AUTENTICACIÓN
+        // ============================================================================
+        
+        async function verifyToken() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/user/profile`, {
+                    headers: {
+                        'Authorization': `Bearer ${appState.token}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    appState.user = data.user;
+                    showHomeScreen();
+                } else {
+                    clearAuthToken();
+                }
+            } catch (error) {
+                console.error('Token verification failed:', error);
+                clearAuthToken();
+            }
+        }
+
+        function showLoginForm() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('authTitle').textContent = 'Welcome Back';
+        }
+
+        function showRegisterForm() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+            document.getElementById('authTitle').textContent = 'Create Account';
+        }
+
+        let registerGender = 'male';
+        
+        function selectRegisterGender(gender) {
+            registerGender = gender;
+            document.getElementById('regMaleOption').classList.remove('selected');
+            document.getElementById('regFemaleOption').classList.remove('selected');
+            document.getElementById(`reg${gender === 'male' ? 'Male' : 'Female'}Option`).classList.add('selected');
+        }
+
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginBtn');
+            const messageDiv = document.getElementById('authMessage');
+            
+            if (!email || !password) {
+                showMessage(messageDiv, 'Please fill in all fields', 'error');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Signing in...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    saveAuthToken(data.token);
+                    appState.user = data.user;
+                    showMessage(messageDiv, 'Login successful!', 'success');
+                    setTimeout(() => showHomeScreen(), 1000);
+                } else {
+                    showMessage(messageDiv, data.error || 'Login failed', 'error');
+                }
+            } catch (error) {
+                showMessage(messageDiv, 'Connection error. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Sign In';
+            }
+        }
+
+        async function register() {
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const btn = document.getElementById('registerBtn');
+            const messageDiv = document.getElementById('authMessage');
+            
+            if (!email || !password) {
+                showMessage(messageDiv, 'Please fill in all fields', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showMessage(messageDiv, 'Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Creating account...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        email, 
+                        password,
+                        gender: registerGender
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    saveAuthToken(data.token);
+                    appState.user = data.user;
+                    showMessage(messageDiv, 'Account created successfully!', 'success');
+                    setTimeout(() => showHomeScreen(), 1000);
+                } else {
+                    showMessage(messageDiv, data.error || 'Registration failed', 'error');
+                }
+            } catch (error) {
+                showMessage(messageDiv, 'Connection error. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create Account';
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                clearAuthToken();
+                stopCamera();
+                showScreen('authScreen');
+                document.getElementById('logoutBtn').style.display = 'none';
+                document.getElementById('userEmail').style.display = 'none';
+            }
+        }
+
+        function showHomeScreen() {
+            showScreen('homeScreen');
+            document.getElementById('logoutBtn').style.display = 'block';
+            document.getElementById('userEmail').style.display = 'block';
+            document.getElementById('userEmail').textContent = appState.user.email;
+            updateCreditsDisplay();
+        }
+
+        // ============================================================================
+        // NAVEGACIÓN
+        // ============================================================================
+        
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showMessage(element, message, type) {
+            element.innerHTML = `<div class="message message-${type}">${message}</div>`;
+            setTimeout(() => {
+                element.innerHTML = '';
+            }, 5000);
+        }
+
+        function updateCreditsDisplay() {
+            const display = appState.user.is_premium ? '∞' : appState.user.credits;
+            document.getElementById('creditsDisplay').textContent = display;
+            
+            const scanBtn = document.getElementById('startScanBtn');
+            if (appState.user.credits < 1 && !appState.user.is_premium) {
+                scanBtn.disabled = true;
+                scanBtn.textContent = '⚠️ NO CREDITS - BUY MORE';
+            } else {
+                scanBtn.disabled = false;
+                scanBtn.textContent = '🌌 START DEEP SCAN 🌌';
+            }
+        }
+
+        // ============================================================================
+        // CÁMARA Y ESCANEO
+        // ============================================================================
+        
+        async function startScanProcess() {
+            showScreen('scanScreen');
+            await initCamera();
+            setTimeout(performScan, 2000);
+        }
+
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+                
+                const video = document.getElementById('cameraFeed');
+                video.srcObject = stream;
+                appState.cameraStream = stream;
+                
+                document.getElementById('scanInstructions').textContent = 'Camera ready - Scan starting...';
+            } catch (error) {
+                console.error('Camera error:', error);
+                const messageDiv = document.getElementById('scanMessage');
+                showMessage(messageDiv, 'Unable to access camera. Please grant permissions.', 'error');
+                setTimeout(() => showScreen('homeScreen'), 3000);
+            }
+        }
+
+        function stopCamera() {
+            if (appState.cameraStream) {
+                appState.cameraStream.getTracks().forEach(track => track.stop());
+                appState.cameraStream = null;
+            }
+        }
+
+        function captureFrame() {
+            const video = document.getElementById('cameraFeed');
+            const canvas = document.getElementById('captureCanvas');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            return canvas.toDataURL('image/jpeg', 0.9);
+        }
+
+        async function performScan() {
+            appState.isScanning = true;
+            const scanLine = document.getElementById('scanLine');
+            const scanStatus = document.getElementById('scanStatus');
+            const scanSubstatus = document.getElementById('scanSubstatus');
+            const scanProgress = document.getElementById('scanProgress');
+            const messageDiv = document.getElementById('scanMessage');
+            
+            scanLine.style.display = 'block';
+            
+            const scanSteps = [
+                { progress: 20, status: 'Capturing image...', substatus: 'Hold steady' },
+                { progress: 40, status: 'Detecting facial features...', substatus: 'Processing' },
+                { progress: 60, status: 'Analyzing pupil response...', substatus: 'Measuring dilation' },
+                { progress: 80, status: 'Computing biometric data...', substatus: 'AI analysis' },
+                { progress: 100, status: 'Finalizing results...', substatus: 'Almost done!' }
+            ];
+
+            let currentStep = 0;
+            const stepInterval = setInterval(() => {
+                if (currentStep < scanSteps.length) {
+                    const step = scanSteps[currentStep];
+                    scanProgress.style.width = step.progress + '%';
+                    scanStatus.textContent = step.status;
+                    scanSubstatus.textContent = step.substatus;
+                    currentStep++;
+                } else {
+                    clearInterval(stepInterval);
+                }
+            }, 1000);
+
+            // Capturar frame después de 2 segundos
+            setTimeout(async () => {
+                const imageData = captureFrame();
+                
+                try {
+                    const response = await fetch(`${API_BASE_URL}/scan`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${appState.token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ image: imageData })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        // Actualizar créditos
+                        if (data.remaining_credits !== undefined) {
+                            appState.user.credits = data.remaining_credits;
+                        }
+                        
+                        // Esperar a que termine la animación
+                        setTimeout(() => {
+                            stopCamera();
+                            showResults(data.results);
+                        }, 1000);
+                    } else {
+                        showMessage(messageDiv, data.error || 'Scan failed', 'error');
+                        setTimeout(() => {
+                            stopCamera();
+                            showScreen('homeScreen');
+                        }, 3000);
+                    }
+                } catch (error) {
+                    showMessage(messageDiv, 'Connection error during scan', 'error');
+                    setTimeout(() => {
+                        stopCamera();
+                        showScreen('homeScreen');
+                    }, 3000);
+                }
+            }, 2000);
+        }
+
+        function cancelScan() {
+            appState.isScanning = false;
+            stopCamera();
+            showScreen('homeScreen');
+        }
+
+        function showResults(results) {
+            showScreen('resultsScreen');
+            
+            // Actualizar barras según género
+            const powerLabel = document.getElementById('powerLabel');
+            const powerBar = document.getElementById('powerBar');
+            
+            if (appState.user.gender === 'female') {
+                powerLabel.innerHTML = '💗 Sexual Power';
+                powerBar.className = 'metric-bar power-bar-female';
+            } else {
+                powerLabel.innerHTML = '💙 Sexual Power';
+                powerBar.className = 'metric-bar power-bar-male';
+            }
+
+            // Animar barras
+            setTimeout(() => {
+                document.getElementById('energyBar').style.width = results.energy_level + '%';
+                document.getElementById('powerBar').style.width = results.sexual_power + '%';
+                
+                animateValue('energyValue', 0, results.energy_level, 1500);
+                animateValue('powerValue', 0, results.sexual_power, 1500);
+            }, 300);
+
+            // Mostrar descripciones
+            document.getElementById('energyDescription').textContent = getEnergyDescription(results.energy_level);
+            document.getElementById('powerDescription').textContent = getPowerDescription(results.sexual_power);
+            document.getElementById('insightText').textContent = results.autonomic_state.description + '. ' + results.autonomic_state.recommendation;
+        }
+
+        function getEnergyDescription(level) {
+            if (level >= 80) return 'Peak cognitive state - ideal for complex tasks';
+            if (level >= 60) return 'Good focus capacity - suitable for most activities';
+            return 'Lower energy detected - consider rest or lighter tasks';
+        }
+
+        function getPowerDescription(level) {
+            if (level >= 80) return 'High biological vitality - optimal hormonal balance';
+            if (level >= 60) return 'Moderate receptivity - balanced autonomic state';
+            return 'Reduced vitality - may benefit from relaxation';
+        }
+
+        function animateValue(elementId, start, end, duration) {
+            const element = document.getElementById(elementId);
+            const range = end - start;
+            const startTime = performance.now();
+
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const value = Math.floor(start + range * easeOutCubic(progress));
+                element.textContent = value + '%';
+
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+
+            requestAnimationFrame(update);
+        }
+
+        function easeOutCubic(t) {
+            return 1 - Math.pow(1 - t, 3);
+        }
+
+        // ============================================================================
+        // COMPRAS
+        // ============================================================================
+        
+        async function purchaseCredits(packageType) {
+            const messageDiv = document.getElementById('storeMessage');
+            
+            const packages = {
+                'basic': { credits: 10, price: 4.99 },
+                'popular': { credits: 25, price: 9.99 },
+                'best': { credits: 50, price: 16.99 },
+                'ultimate': { credits: 100, price: 29.99 }
+            };
+            
+            const pkg = packages[packageType];
+            
+            if (!confirm(`Purchase ${pkg.credits} credits for $${pkg.price}?`)) {
+                return;
+            }
+            
+            showMessage(messageDiv, 'Processing purchase...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/credits/purchase`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${appState.token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ package: packageType })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    appState.user.credits = data.credits;
+                    updateCreditsDisplay();
+                    showMessage(messageDiv, `✅ Successfully purchased ${pkg.credits} credits!`, 'success');
+                    
+                    setTimeout(() => {
+                        showScreen('homeScreen');
+                    }, 2000);
+                } else {
+                    showMessage(messageDiv, data.error || 'Purchase failed', 'error');
+                }
+            } catch (error) {
+                showMessage(messageDiv, 'Connection error. Please try again.', 'error');
+            }
+        }
+
+        // ============================================================================
+        // HISTORIAL
+        // ============================================================================
+        
+        async function loadHistory() {
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="loading"></div></div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/history`, {
+                    headers: {
+                        'Authorization': `Bearer ${appState.token}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    if (data.history.length === 0) {
+                        container.innerHTML = `
+                            <div style="text-align: center; color: #a0aec0; padding: 40px 20px;">
+                                <div style="font-size: 48px; margin-bottom: 20px;">📊</div>
+                                <div style="font-size: 16px;">No scans yet</div>
+                                <div style="font-size: 14px; margin-top: 10px;">Start your first scan to track your biometric data</div>
+                            </div>
+                        `;
+                    } else {
+                        container.innerHTML = data.history.map(scan => {
+                            const date = new Date(scan.date);
+                            const formattedDate = date.toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            });
+
+                            return `
+                                <div class="history-item">
+                                    <div class="history-date">${formattedDate}</div>
+                                    <div class="history-values">
+                                        <div>⚡ Energy: <strong>${scan.energy_level}%</strong></div>
+                                        <div>${appState.user.gender === 'male' ? '💙' : '💗'} Power: <strong>${scan.sexual_power}%</strong></div>
+                                    </div>
+                                    <div style="font-size: 12px; color: #a0aec0; margin-top: 10px;">
+                                        ${scan.autonomic_state.state} • ${scan.quality} quality
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                } else {
+                    container.innerHTML = '<div class="message message-error">Failed to load history</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="message message-error">Connection error</div>';
+            }
+        }
+
+        // ============================================================================
+        // PERFIL
+        // ============================================================================
+        
+        async function loadProfile() {
+            const container = document.getElementById('profileContainer');
+            container.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="loading"></div></div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/user/profile`, {
+                    headers: {
+                        'Authorization': `Bearer ${appState.token}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const user = data.user;
+                    const stats = data.statistics;
+                    
+                    container.innerHTML = `
+                        <div style="color: white;">
+                            <div style="background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; margin: 15px 0;">
+                                <div style="color: #a0aec0; font-size: 12px; margin-bottom: 5px;">Email</div>
+                                <div style="font-size: 18px;">${user.email}</div>
+                            </div>
+                            
+                            <div style="background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; margin: 15px 0;">
+                                <div style="color: #a0aec0; font-size: 12px; margin-bottom: 5px;">Gender</div>
+                                <div style="font-size: 18px;">${user.gender === 'male' ? '👨 Male' : '👩 Female'}</div>
+                            </div>
+                            
+                            <div style="background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; margin: 15px 0;">
+                                <div style="color: #a0aec0; font-size: 12px; margin-bottom: 5px;">Credits</div>
+                                <div style="font-size: 24px; font-weight: 700;">${user.is_premium ? '∞ Unlimited' : '⚡ ' + user.credits}</div>
+                            </div>
+                            
+                            <div style="background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; margin: 15px 0;">
+                                <div style="color: #a0aec0; font-size: 12px; margin-bottom: 10px;">Statistics</div>
+                                <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                                    <span>Total Scans:</span>
+                                    <strong>${stats.total_scans}</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                                    <span>Avg Energy:</span>
+                                    <strong>${stats.average_energy}%</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin: 10px 0;">
+                                    <span>Avg Power:</span>
+                                    <strong>${stats.average_power}%</strong>
+                                </div>
+                            </div>
+                            
+                            <div style="background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 15px; margin: 15px 0;">
+                                <div style="color: #a0aec0; font-size: 12px; margin-bottom: 5px;">Member Since</div>
+                                <div>${new Date(user.created_at).toLocaleDateString('en-US', { 
+                                    year: 'numeric', 
+                                    month: 'long', 
+                                    day: 'numeric' 
+                                })}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = '<div class="message message-error">Failed to load profile</div>';
+                }
+            } catch (error) {
+                container.innerHTML = '<div class="message message-error">Connection error</div>';
+            }
+        }
+    </script>
+</body>
+</html>
